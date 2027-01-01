@@ -9,6 +9,7 @@ import (
 
 	"github.com/NVIDIA/fission/v4"
 	"github.com/NVIDIA/sortedmap"
+	"golang.org/x/sys/unix"
 )
 
 func (*globalsStruct) DoLookup(inHeader *fission.InHeader, lookupIn *fission.LookupIn) (lookupOut *fission.LookupOut, errno syscall.Errno) {
@@ -1119,22 +1120,15 @@ Restart:
 }
 
 func (*globalsStruct) DoStatFS(_ *fission.InHeader) (statFSOut *fission.StatFSOut, errno syscall.Errno) {
+	// Like Linux ramfs, we have no fixed block or inode limits. Leave the
+	// capacity and free counts at zero and report the filesystem geometry.
 	statFSOut = &fission.StatFSOut{
 		KStatFS: fission.KStatFS{
-			Blocks:  0,
-			BFree:   0,
-			BAvail:  0,
-			Files:   0,
-			FFree:   0,
-			BSize:   0,
-			NameLen: 0,
-			FRSize:  0,
-			Padding: 0,
-			Spare:   [6]uint32{0, 0, 0, 0, 0, 0},
+			BSize:   attrBlkSize,
+			NameLen: unix.NAME_MAX,
+			FRSize:  attrBlkSize,
 		},
 	}
-
-	// TODO: Fill in the StatFSOut.KStatFS above correctly
 
 	errno = 0
 	return
